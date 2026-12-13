@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xếp thời khóa biểu</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#202638;background:#f5f6fa}
+*{box-sizing:border-box}body{margin:0;padding:14px}.app{max-width:1100px;margin:auto}
+h1{font-size:25px;margin:0 0 5px}.hint{font-size:13px;color:#697386;margin:0 0 16px}
+.panel{background:#fff;border:1px solid #e5e8ef;border-radius:14px;padding:14px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 11px}
+.add{display:flex;gap:8px}.add input[type=text]{flex:1;min-width:0}
+input{font:inherit;border:1px solid #dce1e9;border-radius:9px;padding:10px;background:#fff;color:#202638}
+input[type=color]{width:44px;padding:3px;height:40px}
+input[type=number]{width:82px}
+button{font:inherit;border:0;border-radius:9px;padding:9px 12px;background:#29344d;color:white;font-weight:600;cursor:pointer}
+button.light{background:#eef1f6;color:#344057}
+.pool{display:flex;gap:8px;flex-wrap:wrap;min-height:38px}
+.palette{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.swatch{width:27px;height:27px;border:2px solid #fff;outline:1px solid #d8dce5;border-radius:50%;padding:0}
+.swatch:focus{outline:2px solid #52658a}
+.add label{font-size:11px;color:#6f7888;display:block;margin:0 0 4px}
+.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stat{background:#f7f8fb;border-radius:11px;padding:12px}
+.stat strong{display:block;font-size:23px;color:#29344d}
+.stat span{font-size:12px;color:#70798a}
+textarea{font:inherit;width:100%;min-height:82px;resize:vertical;border:1px solid #dce1e9;border-radius:9px;padding:10px;color:#202638}
+.card{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;border:1px solid #0000000c;color:#273148;font-size:13px;font-weight:650;cursor:grab;user-select:none;touch-action:manipulation}
+.card:active{cursor:grabbing}.card button{background:#ffffffa8;color:#344057;padding:2px 7px;margin-left:3px;white-space:nowrap}.card .copy{font-size:12px}.card .delete{font-size:14px}
+.times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.time{background:#f7f8fb;padding:9px;border-radius:10px}.time b{font-size:12px;display:block;margin-bottom:7px}
+.time label{display:block;font-size:11px;color:#70798a;margin:5px 0 3px}.time input{width:100%;padding:7px;font-size:13px}
+.boardwrap{overflow-x:auto}.board{display:grid;grid-template-columns:78px repeat(6,minmax(125px,1fr));gap:6px;min-width:860px}
+.head{background:#f0f2f7;border-radius:8px;text-align:center;padding:9px 3px;font-size:12px;font-weight:700}
+.rowlabel{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#566176}
+.slot{min-height:92px;border:1px dashed #d8deea;background:#fafbfc;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:6px}
+.slot.over,.pool.over{background:#edf5ff;border-color:#6197e5}
+.slot small{font-size:10px;color:#7a8495}.slot .card{width:100%;justify-content:space-between;padding:8px;font-size:12px;gap:4px}.slot .card span{min-width:0;overflow-wrap:anywhere}.slot .card button{padding:2px 5px}
+.empty{font-size:12px;color:#a0a7b4;margin:auto}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.note{font-size:12px;color:#7a8495}
+@media(max-width:600px){body{padding:9px}.times{grid-template-columns:repeat(2,minmax(0,1fr))}.add{flex-wrap:wrap}.add>div:first-child{flex-basis:100%}.board{min-width:820px}}
+</style>
+</head>
+<body><main class="app">
+<h1>Thời khóa biểu dự kiến</h1>
+<p class="hint">Thêm môn, bấm ⧉ để sao chép nếu học nhiều buổi, rồi xếp từng thẻ vào lịch.</p>
+
+<section class="panel">
+<h2>Môn học</h2>
+<div class="pool" id="pool"></div>
+<div class="add" style="margin-top:11px;align-items:end">
+ <div style="flex:1;min-width:150px"><label for="newName">Tên môn học</label><input id="newName" type="text" placeholder="Tên môn học…" style="width:100%"></div>
+ <div><label for="newCredits">Tín chỉ</label><input id="newCredits" type="number" min="0" max="99" step="1" value="3"></div>
+ <div><label for="newColor">Màu thẻ</label><input id="newColor" type="color" value="#dceafa" aria-label="Màu thẻ"></div>
+ <button id="add">Thêm môn</button>
+</div>
+<div class="palette" aria-label="Bảng màu pastel nhanh">
+ <span class="note">Màu pastel:</span>
+ <button class="swatch" style="background:#DCEBFA" data-color="#DCEBFA" title="Xanh baby"></button>
+ <button class="swatch" style="background:#FCE1E4" data-color="#FCE1E4" title="Hồng phấn"></button>
+ <button class="swatch" style="background:#E7DFF5" data-color="#E7DFF5" title="Tím lavender"></button>
+ <button class="swatch" style="background:#DDF1E4" data-color="#DDF1E4" title="Xanh mint"></button>
+ <button class="swatch" style="background:#FFF0D8" data-color="#FFF0D8" title="Vàng kem"></button>
+ <button class="swatch" style="background:#F8E3D5" data-color="#F8E3D5" title="Cam đào"></button>
+ <button class="swatch" style="background:#E2E8F0" data-color="#E2E8F0" title="Xám xanh"></button>
+ <button class="swatch" style="background:#F0E6DA" data-color="#F0E6DA" title="Be"></button>
+</div>
+</section>
+
+<section class="panel">
+<h2>Tổng hợp</h2>
+<div class="summary">
+ <div class="stat"><strong id="totalCredits">0</strong><span>Tổng số tín chỉ</span></div>
+ <div class="stat"><strong id="totalCourses">0</strong><span>Số môn học</span></div>
+</div>
+<p class="note" style="margin:9px 0 0">Môn được sao chép để học nhiều buổi chỉ tính một lần trong phần tổng hợp.</p>
+</section>
+
+<section class="panel">
+<h2>Lời nhắc đăng ký tín chỉ</h2>
+<textarea id="reminder" placeholder="Ví dụ: Ưu tiên đăng ký lớp buổi sáng, tránh lịch học thứ 7, đăng ký môn tiên quyết trước..."></textarea>
+<p class="note" style="margin:6px 0 0">Lời nhắc được lưu tự động trên trình duyệt này.</p>
+</section>
+
+<section class="panel">
+<h2>Giờ học</h2>
+<div class="times" id="times"></div>
+</section>
+
+<section class="panel">
+<h2>Lịch học</h2>
+<div class="boardwrap"><div class="board" id="board"></div></div>
+<div class="bottom" style="margin-top:12px">
+ <span class="note">Mẹo: bấm ⧉ để tạo bản sao; kéo môn về “Môn học” để bỏ xếp lịch.</span>
+ <button class="light" id="clear">Xóa lịch đã xếp</button>
+</div>
+</section>
+</main>
+<script>
+const days=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
+const defaults=[['Sáng · Ca 1','07:00','09:00'],['Sáng · Ca 2','09:30','11:30'],['Chiều · Ca 1','13:00','15:00'],['Chiều · Ca 2','15:30','17:30']];
+let data={courses:[],slots:{},times:defaults.map(x=>[...x])};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\\u0027':'&#39;'}[c]));
+function save(){localStorage.setItem('simple-timetable-v2',JSON.stringify(data));renderSummary()}
+function load(){try{const x=JSON.parse(localStorage.getItem('simple-timetable-v2'));if(x&&Array.isArray(x.courses)&&x.slots&&Array.isArray(x.times))data=x}catch(e){};if(typeof data.reminder!=='string')data.reminder='';data.courses.forEach(c=>{if(typeof c.credits!=='number')c.credits=0;if(!c.rootId)c.rootId=c.id})}
+function renderSummary(){
+ const groups=new Map();
+ data.courses.forEach(c=>{const key=c.rootId||c.id;if(!groups.has(key))groups.set(key,c)});
+ $('totalCourses').textContent=groups.size;
+ $('totalCredits').textContent=[...groups.values()].reduce((sum,c)=>sum+(Number(c.credits)||0),0);
+}
+function makeCard(c,slotKey=null){
+ const el=document.createElement('div');el.className='card';el.draggable=true;el.style.background=c.color;el.dataset.id=c.id;
+ el.innerHTML=`<span>${esc(c.name)}<small style="display:block;font-size:10px;font-weight:500;opacity:.75">${Number(c.credits)||0} tín chỉ</small></span><button class="copy" type="button" title="Sao chép môn" aria-label="Sao chép môn">⧉</button><button class="delete" type="button" title="Xóa môn" aria-label="Xóa môn">×</button>`;
+ el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',JSON.stringify({id:c.id,from:slotKey}));e.dataTransfer.effectAllowed='move'});
+ el.querySelector('.copy').addEventListener('click',e=>{e.stopPropagation();data.courses.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),rootId:c.rootId||c.id,name:c.name,credits:Number(c.credits)||0,color:c.color});save();render()});
+ el.querySelector('.delete').addEventListener('click',e=>{e.stopPropagation();data.courses=data.courses.filter(x=>x.id!==c.id);Object.keys(data.slots).forEach(k=>{if(data.slots[k]===c.id)delete data.slots[k]});save();render()});
+ return el;
+}
+function setupDrop(target,handler){
+ target.addEventListener('dragover',e=>{e.preventDefault();target.classList.add('over')});
+ target.addEventListener('dragleave',e=>{if(!target.contains(e.relatedTarget))target.classList.remove('over')});
+ target.addEventListener('drop',e=>{e.preventDefault();target.classList.remove('over');let payload;try{payload=JSON.parse(e.dataTransfer.getData('text/plain'))}catch{return}handler(payload)});
+}
+function renderPool(){
+ const p=$('pool');p.innerHTML='';
+ data.courses.filter(c=>!Object.values(data.slots).includes(c.id)).forEach(c=>p.appendChild(makeCard(c)));
+ if(!p.children.length)p.innerHTML='<span class="note">Môn chưa xếp sẽ xuất hiện ở đây.</span>';
+ setupDrop(p,({id,from})=>{if(from&&data.slots[from]===id)delete data.slots[from];save();render()});
+}
+function renderTimes(){
+ const box=$('times');box.innerHTML='';
+ data.times.forEach((t,i)=>{const d=document.createElement('div');d.className='time';d.innerHTML=`<b>${esc(t[0])}</b><label>Bắt đầu</label><input type="time" value="${t[1]}" data-i="${i}" data-p="1"><label>Kết thúc</label><input type="time" value="${t[2]}" data-i="${i}" data-p="2">`;
+ d.querySelectorAll('input').forEach(inp=>inp.addEventListener('change',()=>{data.times[i][Number(inp.dataset.p)]=inp.value;save();renderBoard()}));box.appendChild(d)});
+}
+function renderBoard(){
+ const b=$('board');b.innerHTML='<div></div>'+days.map(d=>`<div class="head">${d}</div>`).join('');
+ data.times.forEach((t,i)=>{
+  const lab=document.createElement('div');lab.className='rowlabel';lab.textContent=t[0];b.appendChild(lab);
+  days.forEach((day,j)=>{
+   const key=j+'-'+i,s=document.createElement('div');s.className='slot';s.innerHTML=`<small>${esc(t[1])} – ${esc(t[2])}</small>`;
+   setupDrop(s,({id,from})=>{if(!data.courses.some(c=>c.id===id))return;if(from&&from!==key&&data.slots[from]===id)delete data.slots[from];data.slots[key]=id;save();render()});
+   const c=data.courses.find(x=>x.id===data.slots[key]);if(c)s.appendChild(makeCard(c,key));else{const empty=document.createElement('span');empty.className='empty';empty.textContent='Thả môn vào đây';s.appendChild(empty)}
+   b.appendChild(s);
+  });
+ });
+}
+function render(){renderPool();renderTimes();renderBoard();renderSummary();$('reminder').value=data.reminder||''}
+$('add').addEventListener('click',()=>{const name=$('newName').value.trim();if(!name){$('newName').focus();return}const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);data.courses.push({id,rootId:id,name,credits:Number($('newCredits').value)||0,color:$('newColor').value});$('newName').value='';save();render()});
+$('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()});
+$('newCredits').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()});
+$('reminder').addEventListener('input',e=>{data.reminder=e.target.value;save()});
+document.querySelectorAll('.swatch').forEach(btn=>btn.addEventListener('click',()=>{$('newColor').value=btn.dataset.color}));
+$('clear').addEventListener('click',()=>{data.slots={};save();render()});
+load();render();
+</script></body></html>
